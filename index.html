@@ -2,144 +2,831 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Virus Prank</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffc4da">
+<title>A Love Letter For You</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
 
 <style>
-*{
-    margin:0;
-    padding:0;
-    box-sizing:border-box;
-    font-family:Arial,Helvetica,sans-serif;
-}
-
+/* =========================================================
+   1. BASE
+   ========================================================= */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#ffc4da}
 body{
-    background:#000;
-    color:#fff;
-    display:flex;
-    justify-content:center;
-    align-items:center;
-    height:100vh;
-    overflow:hidden;
-    text-align:center;
+  font-family:'DM Sans',system-ui,sans-serif;color:#b83a6b;
+  background:
+    radial-gradient(circle at 18% 12%,#fff1f7 0,transparent 45%),
+    radial-gradient(circle at 88% 92%,#ffd3e5 0,transparent 50%),
+    linear-gradient(160deg,#ffe7f1,#ffc4da 55%,#ffb0cf);
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+button{font-family:inherit;cursor:pointer}
+
+/* Screens (envelope / game). Video + replay are separate fixed layers. */
+.screen{
+  position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  opacity:0;visibility:hidden;
+  transition:opacity .8s ease,visibility 0s linear .8s;
+}
+.screen.active{opacity:1;visibility:visible;transition:opacity .8s ease}
+
+/* =========================================================
+   2. FLOATING BACKGROUND HEARTS
+   ========================================================= */
+#bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.fh{
+  position:absolute;bottom:-60px;opacity:0;
+  background-size:contain;background-repeat:no-repeat;
+  animation:rise linear forwards;will-change:transform,opacity;
+}
+@keyframes rise{
+  0%{transform:translate(0,0) rotate(-8deg);opacity:0}
+  10%{opacity:var(--o)}
+  50%{transform:translate(var(--dx),-55vh) rotate(8deg)}
+  90%{opacity:var(--o)}
+  100%{transform:translate(calc(var(--dx) * -1),-115vh) rotate(-8deg);opacity:0}
 }
 
-.flash{
-    animation:flash .12s infinite;
+/* =========================================================
+   3. SCREEN 1 : ENVELOPE
+   ========================================================= */
+#s1{gap:clamp(26px,6vh,52px)}
+.env{
+  --w:min(86vw,520px,76vh);
+  position:relative;width:var(--w);aspect-ratio:3/2;perspective:1100px;
+  transition:opacity .9s ease,transform .9s ease;
+}
+.env-shadow{
+  position:absolute;left:8%;right:8%;bottom:-8%;height:14%;
+  background:radial-gradient(ellipse at center,rgba(190,50,105,.38),transparent 70%);
+  filter:blur(8px);
+}
+.env-back{
+  position:absolute;inset:0;z-index:0;border-radius:8px;
+  background:linear-gradient(160deg,#fbbcd2,#f08cb1);
+  box-shadow:0 22px 46px rgba(200,70,120,.3);
+}
+/* the letter hidden inside */
+.letter{
+  position:absolute;left:7%;right:7%;top:9%;bottom:7%;z-index:2;border-radius:6px;
+  background:linear-gradient(180deg,#fffdf9,#fff0f6);
+  box-shadow:0 4px 16px rgba(200,70,120,.28);
+  display:flex;flex-direction:column;align-items:center;
+  padding:calc(var(--w)*.05);text-align:center;
+  transition:transform 1.1s cubic-bezier(.3,.9,.3,1);
+}
+.letter .lh{width:calc(var(--w)*.07);margin-bottom:calc(var(--w)*.015)}
+.letter h2{
+  font:italic 600 calc(var(--w)*.075)/1.1 'Playfair Display',Georgia,serif;
+  color:#c2467a;margin-bottom:calc(var(--w)*.03);
+}
+.ln{display:block;height:calc(var(--w)*.012);background:#f6c9db;border-radius:4px;margin:calc(var(--w)*.02) 0}
+/* front pocket (left, right, bottom folds) */
+.pocket{
+  position:absolute;inset:0;z-index:3;border-radius:0 0 8px 8px;
+  clip-path:polygon(0 0,50% 54%,100% 0,100% 100%,0 100%);
+  background:linear-gradient(160deg,#ffd0e1,#ff9ec1);
+}
+.pocket svg{position:absolute;inset:0;width:100%;height:100%}
+/* flap (3D) */
+.flap{
+  position:absolute;left:0;top:0;width:100%;height:54%;z-index:4;
+  transform-origin:50% 0;transform-style:preserve-3d;
+  transition:transform .9s cubic-bezier(.4,.1,.3,1);
+}
+.flap i{
+  position:absolute;inset:0;clip-path:polygon(0 0,100% 0,50% 100%);
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+}
+.flap .ff{background:linear-gradient(180deg,#ffb7d1,#ff8db6)}
+.flap .fb{background:linear-gradient(0deg,#ffe6f0,#ffc6dc);transform:rotateY(180deg)}
+.env.flap-open .flap{transform:rotateX(180deg)}
+.env.flap-behind .flap{z-index:1}
+/* heart wax seal = OPEN button */
+.seal{
+  position:absolute;left:50%;top:54%;z-index:6;width:calc(var(--w)*.28);aspect-ratio:32/29;
+  transform:translate(-50%,-50%);border:0;background:none;padding:0;
+  display:flex;align-items:center;justify-content:center;
+  animation:sealPulse 2.2s ease-in-out infinite;
+}
+.seal svg{
+  position:absolute;inset:0;width:100%;height:100%;overflow:visible;
+  filter:drop-shadow(0 6px 8px rgba(140,10,50,.42));
+}
+.seal span{
+  position:relative;padding-bottom:4%;
+  font:700 calc(var(--w)*.04)/1 'DM Sans',sans-serif;letter-spacing:.14em;
+  color:#fff3f7;text-shadow:0 1px 2px rgba(90,0,30,.55);
+}
+@keyframes sealPulse{
+  0%,100%{transform:translate(-50%,-50%) scale(1)}
+  50%{transform:translate(-50%,-50%) scale(1.07)}
+}
+@keyframes sealPop{
+  0%{transform:translate(-50%,-50%) scale(1);opacity:1}
+  40%{transform:translate(-50%,-50%) scale(1.25);opacity:1}
+  100%{transform:translate(-50%,-50%) scale(0);opacity:0}
+}
+.env.opening .seal{animation:sealPop .5s ease forwards;pointer-events:none}
+/* opening sequence classes (added by JS) */
+.env.letter-out .letter{transform:translateY(-45%)}
+.env.letter-zoom .letter{transform:translateY(-30%) scale(1.8)}
+.env.letter-zoom{opacity:0}
+.no-anim,.no-anim *{transition:none!important;animation:none!important}
+.cap{
+  letter-spacing:.32em;font-weight:500;font-size:clamp(12px,3.4vw,15px);
+  color:#c2527c;text-align:center;transition:opacity .5s ease;
+}
+.cap span{display:inline-block;animation:capPulse 2.4s ease-in-out infinite}
+#s1.opened .cap{opacity:0}
+@keyframes capPulse{0%,100%{opacity:.5}50%{opacity:1}}
+
+/* =========================================================
+   4. SCREEN 2 : CUPID GAME
+   ========================================================= */
+#scene{
+  display:block;width:100%;height:100%;max-width:62.5vh;
+  overflow:visible;touch-action:none;
+}
+#heartPos{transition:opacity .18s ease}
+#arrow{transition:opacity .3s ease}
+#hit{cursor:grab}
+.hintG{transition:opacity .25s ease}
+.dragging .hintG,.shot .hintG{opacity:0}
+.ring{transform-box:fill-box;transform-origin:center;animation:ringOut 1.5s ease-out infinite}
+@keyframes ringOut{0%{transform:scale(.5);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+.chev{animation:nudge 1.1s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(-12px)}}
+.tw{animation:tw 2.6s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.15}50%{opacity:.95}}
+.exploded #aim{opacity:0;transition:opacity .8s ease}
+.tip{
+  position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));
+  transform:translateX(-50%);width:max-content;max-width:92vw;
+  padding:10px 20px;border-radius:999px;text-align:center;
+  background:rgba(255,255,255,.72);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  box-shadow:0 6px 20px rgba(214,51,108,.2);
+  font:italic 600 clamp(15px,4.3vw,20px)/1.25 'Playfair Display',Georgia,serif;color:#c2467a;
+  transition:opacity .5s ease;
+}
+.tip.warn{color:#d81b5e;animation:shake .4s}
+.shot .tip,.exploded .tip{opacity:0}
+@keyframes shake{
+  0%,100%{transform:translateX(-50%)}
+  25%{transform:translateX(calc(-50% - 6px))}
+  75%{transform:translateX(calc(-50% + 6px))}
 }
 
-@keyframes flash{
-    0%{background:#000;}
-    25%{background:#8b0000;}
-    50%{background:#ff0000;}
-    75%{background:#220000;}
-    100%{background:#000;}
+/* =========================================================
+   5. FX CANVAS, VIDEO PLAYER, REPLAY
+   ========================================================= */
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:10;pointer-events:none}
+#vshell{
+  position:fixed;z-index:20;left:0;top:0;width:0;height:0;visibility:hidden;
+  overflow:hidden;box-sizing:border-box;border:3px solid rgba(255,255,255,.92);border-radius:22px;
+  background:#1a0c14;
+  box-shadow:0 0 0 6px rgba(255,160,200,.35),0 20px 60px rgba(214,51,108,.45),0 0 80px rgba(255,120,170,.5);
 }
-
-.container{
-    max-width:700px;
+#vid{display:block;width:100%;height:100%;object-fit:cover;background:#000}
+#playBtn{
+  position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;
+  border:0;border-radius:50%;display:none;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#ff7aa8,#e8386f);
+  box-shadow:0 10px 30px rgba(214,51,108,.55);animation:btnPulse 1.6s ease-in-out infinite;
 }
-
-h1{
-    font-size:55px;
-    color:#ff3333;
+#playBtn.show{display:flex}
+@keyframes btnPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+#vmsg{
+  position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+  padding:20px;text-align:center;color:#fff;font-size:15px;line-height:1.5;
 }
-
-h2{
-    margin-top:15px;
-    font-size:28px;
+#vmsg.show{display:flex}
+#replay{
+  position:fixed;z-index:30;left:50%;bottom:max(22px,calc(env(safe-area-inset-bottom) + 14px));
+  transform:translate(-50%,16px);opacity:0;pointer-events:none;
+  display:flex;align-items:center;gap:10px;padding:14px 28px;border:0;border-radius:999px;
+  background:linear-gradient(135deg,#ff7aa8,#e8386f);color:#fff;
+  font:700 16px 'DM Sans',sans-serif;letter-spacing:.06em;
+  box-shadow:0 10px 26px rgba(214,51,108,.45);
+  transition:opacity .7s ease,transform .7s ease;
 }
-
-#countdown{
-    font-size:100px;
-    color:yellow;
-    margin-top:20px;
-    font-weight:bold;
+#replay.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+#replay.pulse{animation:glowPulse 1.4s ease-in-out infinite}
+@keyframes glowPulse{
+  0%,100%{box-shadow:0 10px 26px rgba(214,51,108,.45)}
+  50%{box-shadow:0 10px 40px rgba(255,90,150,.9)}
 }
 </style>
-
 </head>
-<body class="flash">
 
-<div class="container">
-    <h1>⚠ WARNING ⚠</h1>
-    <h2>Installing Virus...</h2>
-    <h2>Please wait...</h2>
+<body>
 
-    <div id="countdown">3</div>
+<!-- Shared SVG definitions (gradients, filters, heart shape) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <path id="heartP" d="M16 28.5C6 21 0 15.5 0 9C0 4 3.8 0.5 8.3 0.5C11.5 0.5 14.4 2.3 16 5.2C17.6 2.3 20.5 0.5 23.7 0.5C28.2 0.5 32 4 32 9C32 15.5 26 21 16 28.5Z"/>
+    <radialGradient id="gHeart" cx="35%" cy="28%" r="85%">
+      <stop offset="0" stop-color="#ffd6e6"/><stop offset=".35" stop-color="#ff8fba"/>
+      <stop offset=".75" stop-color="#ff4f8b"/><stop offset="1" stop-color="#d81b5e"/>
+    </radialGradient>
+    <radialGradient id="gHalo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fff" stop-opacity=".65"/><stop offset="1" stop-color="#ff9ec7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gWax" cx="35%" cy="28%" r="85%">
+      <stop offset="0" stop-color="#ff7d9d"/><stop offset=".5" stop-color="#d81e54"/><stop offset="1" stop-color="#8e0f38"/>
+    </radialGradient>
+    <linearGradient id="gWood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7a4a22"/><stop offset=".25" stop-color="#d09656"/>
+      <stop offset=".5" stop-color="#8a5426"/><stop offset=".75" stop-color="#d9a468"/><stop offset="1" stop-color="#7a4a22"/>
+    </linearGradient>
+    <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff1b8"/><stop offset=".45" stop-color="#f2c14e"/>
+      <stop offset=".75" stop-color="#b8860b"/><stop offset="1" stop-color="#f7dc7a"/>
+    </linearGradient>
+    <linearGradient id="gFeather" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff8db8"/><stop offset="1" stop-color="#ffe6ef"/>
+    </linearGradient>
+    <filter id="fAura" filterUnits="userSpaceOnUse" x="-12" y="-12" width="56" height="54"><feGaussianBlur stdDeviation="1.6"/></filter>
+    <filter id="fSoft" filterUnits="userSpaceOnUse" x="-220" y="-220" width="700" height="440"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+</svg>
+
+<div id="bg"></div>
+
+<!-- =====================  SCREEN 1 : ENVELOPE  ===================== -->
+<section id="s1" class="screen active">
+  <div class="env" id="env">
+    <div class="env-shadow"></div>
+    <div class="env-back"></div>
+
+    <div class="letter">
+      <svg class="lh" viewBox="0 0 32 29"><use href="#heartP" fill="#ff7aa8"/></svg>
+      <h2>FOR JENNY</h2>
+      <i class="ln" style="width:78%"></i><i class="ln" style="width:64%"></i>
+      <i class="ln" style="width:72%"></i><i class="ln" style="width:40%"></i>
+    </div>
+
+    <div class="pocket">
+      <svg viewBox="0 0 300 200" preserveAspectRatio="none">
+        <polygon points="0,200 150,108 300,200" fill="rgba(255,255,255,.14)"/>
+        <polygon points="0,0 150,108 0,200" fill="rgba(255,255,255,.07)"/>
+        <polygon points="300,0 150,108 300,200" fill="rgba(0,0,0,.03)"/>
+        <path d="M0 200L150 108L300 200M0 0L150 108L300 0" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/>
+      </svg>
+    </div>
+
+    <div class="flap"><i class="ff"></i><i class="fb"></i></div>
+
+    <button class="seal" id="open" aria-label="e open jenny 😁✌️ ">
+      <svg viewBox="-2 -2 36 34" aria-hidden="true">
+        <use href="#heartP" fill="url(#gWax)"/>
+        <use href="#heartP" fill="none" stroke="#ffb3c8" stroke-opacity=".45" stroke-width=".7"
+             transform="translate(16 14.5) scale(.8) translate(-16 -14.5)"/>
+        <ellipse cx="9" cy="6.5" rx="4" ry="2" fill="#fff" opacity=".28" transform="rotate(-30 9 6.5)"/>
+      </svg>
+      <span>OPEN</span>
+    </button>
+  </div>
+  <p class="cap"><span>"e open jenny 😁✌️"</span></p>
+</section>
+
+<!-- =====================  SCREEN 2 : CUPID GAME  ===================== -->
+<section id="s2" class="screen">
+  <svg id="scene" viewBox="0 0 400 640" preserveAspectRatio="xMidYMid meet" aria-label="Cupid bow game">
+
+    <circle cx="205" cy="168" r="160" fill="url(#gHalo)"/>
+    <g fill="#fff">
+      <path class="tw" transform="translate(40 90)"  d="M0-7Q1-1 7 0Q1 1 0 7Q-1 1-7 0Q-1-1 0-7Z"/>
+      <path class="tw" style="animation-delay:.6s" transform="translate(355 60)" d="M0-7Q1-1 7 0Q1 1 0 7Q-1 1-7 0Q-1-1 0-7Z"/>
+      <path class="tw" style="animation-delay:1.2s" transform="translate(350 300)" d="M0-7Q1-1 7 0Q1 1 0 7Q-1 1-7 0Q-1-1 0-7Z"/>
+      <path class="tw" style="animation-delay:1.8s" transform="translate(45 290)" d="M0-7Q1-1 7 0Q1 1 0 7Q-1 1-7 0Q-1-1 0-7Z"/>
+      <path class="tw" style="animation-delay:.9s" transform="translate(300 430)" d="M0-7Q1-1 7 0Q1 1 0 7Q-1 1-7 0Q-1-1 0-7Z"/>
+    </g>
+
+    <!-- HEART TARGET -->
+    <g id="heartPos"><g id="heartScale">
+      <g transform="scale(6.8) translate(-16 -14.5)">
+        <use id="aura" href="#heartP" fill="#ff5e9c" filter="url(#fAura)" opacity=".6"
+             transform="translate(16 14.5) scale(1.12) translate(-16 -14.5)"/>
+        <use id="heartMain" href="#heartP" fill="url(#gHeart)"/>
+        <use href="#heartP" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".3"
+             transform="translate(16 14.5) scale(.7) translate(-16 -14.5)"/>
+        <use href="#heartP" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".3"
+             transform="translate(16 14.5) scale(.4) translate(-16 -14.5)"/>
+        <circle cx="16" cy="14.5" r=".8" fill="#fff"/>
+        <ellipse cx="9.2" cy="7" rx="4.4" ry="2.2" fill="#fff" opacity=".35" transform="rotate(-32 9.2 7)"/>
+        <use href="#heartP" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width=".45"/>
+      </g>
+    </g></g>
+
+    <!-- BOW + ARROW (local frame: arrow flies toward +x; JS rotates it at the heart) -->
+    <g id="aim">
+      <g id="bow">
+        <path id="bowGlow" d="M-18 -110C8 -84 14 -46 14 0C14 46 8 84 -18 110" fill="none" stroke="#ff6fa8" stroke-width="18" stroke-linecap="round" filter="url(#fSoft)" opacity=".25"/>
+        <path d="M-18 -110C8 -84 14 -46 14 0C14 46 8 84 -18 110" fill="none" stroke="#4e2a10" stroke-width="13" stroke-linecap="round"/>
+        <path d="M-18 -110C8 -84 14 -46 14 0C14 46 8 84 -18 110" fill="none" stroke="url(#gWood)" stroke-width="10" stroke-linecap="round"/>
+        <path d="M-18 -110C8 -84 14 -46 14 0C14 46 8 84 -18 110" fill="none" stroke="#ffe6bd" stroke-opacity=".55" stroke-width="2" stroke-linecap="round" transform="translate(-2.4 0)"/>
+        <g fill="url(#gGold)" stroke="#9c6b08" stroke-width=".8">
+          <circle cx=".4" cy="-83.5" r="5.4"/><circle cx="11.2" cy="-45.2" r="4.6"/>
+          <circle cx=".4" cy="83.5" r="5.4"/><circle cx="11.2" cy="45.2" r="4.6"/>
+          <circle cx="-18" cy="-110" r="7"/><circle cx="-18" cy="110" r="7"/>
+        </g>
+        <g fill="#ff5e9c">
+          <circle cx=".4" cy="-83.5" r="2"/><circle cx="11.2" cy="-45.2" r="1.8"/>
+          <circle cx=".4" cy="83.5" r="2"/><circle cx="11.2" cy="45.2" r="1.8"/>
+        </g>
+        <use href="#heartP" fill="#ff5e9c" transform="translate(-18 -110) scale(.3) translate(-16 -14.5)"/>
+        <use href="#heartP" fill="#ff5e9c" transform="translate(-18 110) scale(.3) translate(-16 -14.5)"/>
+        <rect x="7" y="-19" width="14" height="38" rx="6" fill="url(#gGold)" stroke="#9c6b08" stroke-width=".9"/>
+        <path d="M7.5 -10L20.5 -4M7.5 -3L20.5 3M7.5 4L20.5 10" stroke="#ff5e9c" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="14" cy="0" r="3.2" fill="#fff" fill-opacity=".92"/>
+      </g>
+
+      <path id="stringGlow" fill="none" stroke="#ff7ab0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" filter="url(#fSoft)" opacity="0"/>
+      <path id="string" fill="none" stroke="#fff3cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+      <line id="guide" x1="0" y1="0" x2="300" y2="0" stroke="#fff" stroke-width="2.6" stroke-dasharray="1 9" stroke-linecap="round" opacity="0"/>
+
+      <g id="arrow">
+        <g class="hintG">
+          <circle class="ring" cx="0" cy="0" r="15" fill="none" stroke="#ff4f8b" stroke-width="2"/>
+          <g class="chev" fill="none" stroke="#e8386f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M-32 -9L-43 0L-32 9"/><path d="M-48 -9L-59 0L-48 9" opacity=".55"/>
+          </g>
+        </g>
+        <rect id="hit" x="-34" y="-34" width="196" height="68" fill="rgba(255,255,255,0.001)"/>
+        <line x1="2" y1="0" x2="150" y2="0" stroke="#7b4a24" stroke-width="4.6" stroke-linecap="round"/>
+        <line x1="2" y1="-.8" x2="150" y2="-.8" stroke="#f1d3a1" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M6 0L16 -13L44 -13L34 0Z" fill="url(#gFeather)" stroke="#e0467f" stroke-width=".8" stroke-linejoin="round"/>
+        <path d="M6 0L16 13L44 13L34 0Z" fill="url(#gFeather)" stroke="#e0467f" stroke-width=".8" stroke-linejoin="round"/>
+        <path d="M12 -7L38 -7M12 7L38 7" stroke="#e0467f" stroke-width=".7" opacity=".6"/>
+        <circle cx="0" cy="0" r="3" fill="url(#gGold)"/>
+        <rect x="134" y="-3.8" width="6" height="7.6" rx="1.5" fill="url(#gGold)" stroke="#9c6b08" stroke-width=".6"/>
+        <path d="M140 -9L166 0L140 9L145 0Z" fill="url(#gGold)" stroke="#a8740a" stroke-width=".8" stroke-linejoin="round"/>
+        <path d="M145 0L166 0L140 9Z" fill="rgba(0,0,0,.13)"/>
+      </g>
+    </g>
+  </svg>
+  <p class="tip" id="tip">Pull the arrow back and release!</p>
+</section>
+
+<!-- Effects canvas (burst hearts, sparkles, glow) -->
+<canvas id="fx"></canvas>
+
+<!-- =====================  VIDEO PLAYER  ===================== -->
+<div id="vshell">
+  <video id="vid" src="video.mp4" playsinline preload="auto"></video>
+  <button id="playBtn" aria-label="Play video">
+    <svg viewBox="0 0 24 24" width="38" height="38"><path d="M8 5v14l11-7z" fill="#fff"/></svg>
+  </button>
+  <div id="vmsg">Can't find video.mp4 — put it in the same folder as index.html 💗</div>
 </div>
 
-<audio id="alarm" loop>
-    <source src="siren.mp3" type="audio/mpeg">
-</audio>
+<button id="replay">
+  <svg viewBox="0 0 32 29" width="18" height="16"><use href="#heartP" fill="#fff"/></svg>
+  Replay
+</button>
 
 <script>
+(() => {
+'use strict';
 
-const countdown=document.getElementById("countdown");
-const alarm=document.getElementById("alarm");
+/* =========================================================
+   1. HELPERS
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const rand = (a,b) => a + Math.random()*(b-a);
+const pick = a => a[(Math.random()*a.length)|0];
+const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
+const easeOutCubic = u => 1 - Math.pow(1-u,3);
+const easeOutBack = u => { const c1=1.70158, c3=c1+1; return 1 + c3*Math.pow(u-1,3) + c1*Math.pow(u-1,2); };
 
-// Chrome blocks autoplay.
-// Click anywhere once to start the sound.
-document.body.addEventListener("click",()=>{
-    alarm.play().catch(()=>{});
-},{once:true});
+const HEART_D = 'M16 28.5C6 21 0 15.5 0 9C0 4 3.8 0.5 8.3 0.5C11.5 0.5 14.4 2.3 16 5.2C17.6 2.3 20.5 0.5 23.7 0.5C28.2 0.5 32 4 32 9C32 15.5 26 21 16 28.5Z';
+const HEART2D = new Path2D(HEART_D);
+const PINKS = ['#ff4f87','#ff7aa8','#ffa3c4','#e0245e','#ff94bb','#ffd1e1'];
 
-let n=3;
+let timers = [];
+const later = (fn,ms) => timers.push(setTimeout(fn,ms));
+const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
 
-const timer=setInterval(()=>{
+const s1 = $('s1'), s2 = $('s2'), env = $('env');
+const showScreen = id => { s1.classList.toggle('active', id==='s1'); s2.classList.toggle('active', id==='s2'); };
 
-    countdown.textContent=n;
-    n--;
+document.addEventListener('contextmenu', e => e.preventDefault());
 
-    if(n<0){
+/* App state: 'env' -> 'game' -> 'video' */
+const st = { screen:'env', phase:'idle', pull:0, pullRel:0, vib:null, t0:0, dur:0, ti:0, ts:0, pull0:0,
+             rect:null, exploded:false, lastSpark:0, vidReady:false };
 
-        clearInterval(timer);
+/* =========================================================
+   2. FLOATING BACKGROUND HEARTS (DOM)
+   ========================================================= */
+const heartURI = c => 'url("data:image/svg+xml,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 29"><path fill="'+c+'" d="'+HEART_D+'"/></svg>') + '")';
 
-        document.body.classList.remove("flash");
+function spawnBg(initial){
+  const layer = $('bg');
+  if(layer.childElementCount >= 16) return;
+  const s = rand(14,40), el = document.createElement('i');
+  el.className = 'fh';
+  el.style.cssText = 'left:'+rand(2,96)+'%;width:'+s+'px;height:'+(s*.9)+'px;'
+    + 'background-image:'+heartURI(pick(PINKS))+';--dx:'+rand(-40,40)+'px;--o:'+rand(.25,.6).toFixed(2)+';'
+    + 'animation-duration:'+rand(9,16).toFixed(1)+'s;'
+    + (initial ? 'animation-delay:-'+rand(0,9).toFixed(1)+'s;' : '');
+  el.addEventListener('animationend', () => el.remove());
+  layer.appendChild(el);
+}
+for(let i=0;i<8;i++) spawnBg(true);
+setInterval(spawnBg, 750);
 
-        document.body.innerHTML=`
+/* =========================================================
+   3. SCREEN 1 : OPEN THE ENVELOPE
+   ========================================================= */
+let opened = false;
+$('open').addEventListener('click', () => {
+  if(opened) return;                 // prevent double clicks
+  opened = true;
+  s1.classList.add('opened');
+  env.classList.add('opening');                          // seal pops
+  later(() => env.classList.add('flap-open'), 380);      // flap opens
+  later(() => env.classList.add('flap-behind'), 780);    // flap goes behind letter
+  later(() => env.classList.add('letter-out'), 1000);    // letter slides out
+  later(() => env.classList.add('letter-zoom'), 2300);   // letter zooms + fades
+  later(() => { showScreen('s2'); st.screen = 'game'; }, 2600);
+});
 
-        <div style="
-            display:flex;
-            flex-direction:column;
-            justify-content:center;
-            align-items:center;
-            width:100%;
-            height:100vh;
-            background:white;
-        ">
+function resetEnvelope(){
+  env.classList.add('no-anim');
+  env.classList.remove('opening','flap-open','flap-behind','letter-out','letter-zoom');
+  s1.classList.remove('opened');
+  void env.offsetWidth;              // force reflow so nothing animates backwards
+  env.classList.remove('no-anim');
+  opened = false;
+}
 
-            <img src="yan/haha.jfif"
-                 style="
-                    width:320px;
-                    border-radius:20px;
-                    box-shadow:0 0 20px rgba(0,0,0,.3);
-                 ">
+/* =========================================================
+   4. SCREEN 2 : DRAG-AND-RELEASE CUPID GAME
+   ========================================================= */
+const svg = $('scene'), aim = $('aim'), arrowEl = $('arrow'), hitEl = $('hit');
+const stringEl = $('string'), stringGlow = $('stringGlow'), bowGlow = $('bowGlow'), guide = $('guide');
+const heartPos = $('heartPos'), heartScale = $('heartScale'), aura = $('aura'), tip = $('tip');
+const TIP = 'E pull lang ang arrow and then release! 😂';
 
-            <h1 style="
-                color:black;
-                margin-top:25px;
-                font-size:55px;
-            ">
-                😂  😂
-            </h1>
+const B = {x:112, y:505};            // bow position (scene units)
+const H = {x:205, y:168};            // heart centre
+const SC = .88;                      // bow/arrow scale
+const L = 166;                       // arrow length (local units)
+const S0 = -18;                      // string rest x (local)
+const MAXPULL = 95, MINPULL = 26, ARC = 16;
+const D = Math.hypot(H.x-B.x, H.y-B.y) / SC;          // bow -> heart distance (local)
+const ANG = Math.atan2(H.y-B.y, H.x-B.x) * 180/Math.PI;
 
-            <h2 style="
-                color:black;
-                margin-top:10px;
-            ">
-                Haha! Tangina mo po 😂😹
-            </h2>
+// The aim group points the local +x axis straight at the heart centre.
+aim.setAttribute('transform', 'translate('+B.x+' '+B.y+') rotate('+ANG+') scale('+SC+')');
 
-        </div>
+function toLocal(cx,cy){
+  const m = aim.getScreenCTM(); if(!m) return {x:0,y:0};
+  const p = svg.createSVGPoint(); p.x = cx; p.y = cy;
+  return p.matrixTransform(m.inverse());
+}
+function toScreen(x,y){
+  const p = svg.createSVGPoint(); p.x = x; p.y = y;
+  return p.matrixTransform(aim.getScreenCTM());
+}
 
-        `;
+/* ---- drag & release (works with mouse + touch via Pointer Events) ---- */
+let drag = null;
+hitEl.addEventListener('pointerdown', e => {
+  if(st.screen!=='game' || st.phase!=='idle') return;      // only one shot allowed
+  e.preventDefault();
+  drag = { id:e.pointerId, x0:toLocal(e.clientX,e.clientY).x };
+  st.phase = 'drag';
+  s2.classList.add('dragging');
+  try{ hitEl.setPointerCapture(e.pointerId); }catch(_){}
+});
+window.addEventListener('pointermove', e => {
+  if(!drag || e.pointerId!==drag.id) return;
+  st.pull = clamp(drag.x0 - toLocal(e.clientX,e.clientY).x, 0, MAXPULL);   // pull = backward drag
+});
+function endDrag(e,cancelled){
+  if(!drag || e.pointerId!==drag.id) return;
+  drag = null;
+  if(!cancelled && st.pull >= MINPULL) fire(); else snapBack();
+}
+window.addEventListener('pointerup', e => endDrag(e,false));
+window.addEventListener('pointercancel', e => endDrag(e,true));
 
+function snapBack(){
+  st.phase = 'snap'; st.ts = performance.now(); st.pull0 = st.pull;
+  if(st.pull > 6){
+    tip.textContent = 'A little further…'; tip.classList.add('warn');
+    later(() => { tip.textContent = TIP; tip.classList.remove('warn'); }, 1500);
+  }
+}
+function fire(){
+  const now = performance.now(), r = $('heartMain').getBoundingClientRect();
+  st.phase = 'flying'; st.t0 = now;
+  st.pullRel = st.pull;
+  st.dur = clamp(900 - st.pull*4.5, 430, 800);      // stronger pull = faster arrow
+  st.rect = { left:r.left, top:r.top, width:r.width, height:r.height };   // heart size for the video
+  st.vib = { A:st.pull, t0:now };                    // string snaps + vibrates
+  st.pull = 0;
+  s2.classList.add('shot');
+}
+
+/* arrow pose while flying: the TIP follows a gentle arc and always ends on the heart centre */
+function tipAt(e){
+  const tx0 = S0 - st.pullRel + L;
+  return { x: tx0 + (D - tx0)*e, y: -ARC*Math.sin(Math.PI*e) };
+}
+function arrowPose(e,wob){
+  const a = tipAt(Math.max(0,e-.01)), b = tipAt(Math.min(1,e+.01)), t = tipAt(e);
+  const phi = Math.atan2(b.y-a.y, b.x-a.x) + (wob||0)*Math.PI/180;
+  return { x:t.x - L*Math.cos(phi), y:t.y - L*Math.sin(phi), rot:phi*180/Math.PI };
+}
+
+/* ---- per-frame render of the game scene ---- */
+function renderGame(now){
+  let hs = 1 + Math.sin(now/340)*.025, hx = 0, hy = 0, pose;
+
+  // snap-back animation (not enough pull)
+  if(st.phase==='snap'){
+    const u = clamp((now-st.ts)/220,0,1);
+    st.pull = st.pull0*(1-easeOutCubic(u));
+    if(u>=1){ st.pull = 0; st.phase = 'idle'; st.vib = {A:6,t0:now}; s2.classList.remove('dragging'); }
+  }
+
+  // bowstring position (stretch or damped vibration)
+  let sx = S0 - st.pull;
+  if(st.vib){
+    const t = (now-st.vib.t0)/1000;
+    if(t>.9) st.vib = null;
+    else sx = S0 - st.vib.A*Math.exp(-7*t)*Math.cos(6.2832*11*t);
+  }
+  const tension = clamp((S0-sx)/MAXPULL,0,1);
+
+  // arrow
+  if(st.phase==='flying'){
+    const p = clamp((now-st.t0)/st.dur,0,1), e = 1-Math.pow(1-p,1.8);
+    pose = arrowPose(e);
+    if(p>=1){
+      st.phase = 'hit'; st.ti = now;
+      const r = st.rect; sparkAt(r.left+r.width/2, r.top+r.height/2, 18, 30);
     }
+  }
+  if(st.phase==='hit' || st.phase==='done'){
+    const t = now - st.ti;
+    pose = arrowPose(1, 5*Math.exp(-t/150)*Math.sin(t/20));       // quiver on impact
+    if(st.phase==='hit'){
+      hs = t<90 ? 1-.07*(t/90) : .93+.37*easeOutBack(clamp((t-90)/240,0,1));  // squeeze, then expand
+      const sh = 1-clamp(t/330,0,1); hx = rand(-2,2)*sh; hy = rand(-2,2)*sh;
+      aura.style.opacity = (.6+.4*clamp(t/300,0,1)).toFixed(2);
+      if(t>=330 && !st.exploded) explode();
+    } else hs = 1.3;
+  } else if(!pose){
+    const jit = (st.phase==='drag' && tension>.8) ? rand(-.7,.7) : 0;   // tension tremble
+    pose = { x:S0-st.pull, y:jit, rot:jit*.6 };
+  }
 
-},1000);
+  heartScale.setAttribute('transform','scale('+hs.toFixed(3)+')');
+  heartPos.setAttribute('transform','translate('+(H.x+hx).toFixed(2)+' '+(H.y+hy).toFixed(2)+')');
+  arrowEl.setAttribute('transform','translate('+pose.x.toFixed(2)+' '+pose.y.toFixed(2)+') rotate('+pose.rot.toFixed(2)+')');
 
+  // string look + tension effects
+  const jy = (st.phase==='drag' && tension>.8) ? rand(-.8,.8) : 0;
+  const d = 'M'+S0+' -110L'+sx.toFixed(1)+' '+jy.toFixed(1)+'L'+S0+' 110';
+  stringEl.setAttribute('d',d); stringGlow.setAttribute('d',d);
+  stringEl.setAttribute('stroke','hsl('+(48-38*tension)+' '+(70+25*tension)+'% '+(93-18*tension)+'%)');
+  stringEl.setAttribute('stroke-width',(1.8+.9*tension).toFixed(2));
+  stringGlow.style.opacity = (.75*tension).toFixed(2);
+  bowGlow.style.opacity = (.25+.6*tension).toFixed(2);
+
+  // dotted aim guide toward the heart
+  guide.setAttribute('x1',(pose.x+L+12).toFixed(1)); guide.setAttribute('x2',(D-30).toFixed(1));
+  guide.style.opacity = st.phase==='drag' ? (.15+.8*tension).toFixed(2) : 0;
+
+  // sparks at full draw
+  if(st.phase==='drag' && tension>.9 && now-st.lastSpark>80){
+    st.lastSpark = now; const p = toScreen(pose.x,pose.y); sparkAt(p.x,p.y,2,6);
+  }
+}
+
+/* =========================================================
+   5. EFFECTS CANVAS : explosion, sparkles, glow, ambient hearts
+   ========================================================= */
+const fx = $('fx'), fc = fx.getContext('2d');
+let FW = 0, FH = 0, fxItems = [], ambient = false, lastAmb = 0, fxClean = true;
+
+function sizeFx(){
+  const dpr = Math.min(window.devicePixelRatio||1,2);
+  FW = innerWidth; FH = innerHeight;
+  fx.width = FW*dpr; fx.height = FH*dpr;
+  fc.setTransform(dpr,0,0,dpr,0,0);
+}
+sizeFx();
+
+function heartP(x,y,vx,vy,s,life,o){
+  o = o || {};
+  fxItems.push({ type:'heart', x,y,vx,vy,s,life,age:0, rot:rand(-.6,.6), vr:rand(-.04,.04),
+    g:o.g!==undefined?o.g:-.03, drag:o.drag||.965, c:o.c||pick(PINKS), glow:o.glow!==undefined?o.glow:10, a:o.a||1 });
+}
+function sparkAt(x,y,n,spread){
+  for(let i=0;i<n;i++){
+    const a = rand(0,6.283), sp = rand(1,8);
+    fxItems.push({ type:'spark', x:x+Math.cos(a)*(spread||0)*.3, y:y+Math.sin(a)*(spread||0)*.3,
+      vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, r:rand(1.2,3.2), life:rand(500,1300), age:0, drag:.95 });
+  }
+}
+/* the big romantic explosion */
+function burst(cx,cy,size){
+  const k = clamp(size/220,.6,1.6);
+  fxItems.push({type:'glow',x:cx,y:cy,r:size*1.3,life:1100,age:0});
+  fxItems.push({type:'ring',x:cx,y:cy,r:size*1.0,life:800,age:0});
+  fxItems.push({type:'ring',x:cx,y:cy,r:size*1.6,life:1200,age:0});
+  for(let i=0;i<80;i++){
+    const a = rand(0,6.283), sp = rand(2,11)*k;
+    heartP(cx+Math.cos(a)*rand(0,size*.3), cy+Math.sin(a)*rand(0,size*.25),
+           Math.cos(a)*sp, Math.sin(a)*sp-1, rand(10,26)*k, rand(1400,2800));
+  }
+  for(let i=0;i<14;i++){
+    const a = rand(0,6.283), sp = rand(1.5,5)*k;
+    heartP(cx, cy, Math.cos(a)*sp, Math.sin(a)*sp-1.5, rand(30,48)*k, rand(2200,3400), {glow:16});
+  }
+  sparkAt(cx,cy,60,size);
+}
+/* slow floating hearts around the video */
+function emitAmbient(){
+  const r = $('vshell').getBoundingClientRect(); if(!r.width) return;
+  const per = 2*(r.width+r.height); let s = Math.random()*per, x, y;
+  if(s<r.width){ x=r.left+s; y=r.top; }
+  else if((s-=r.width)<r.height){ x=r.right; y=r.top+s; }
+  else if((s-=r.height)<r.width){ x=r.right-s; y=r.bottom; }
+  else { s-=r.width; x=r.left; y=r.bottom-s; }
+  heartP(x+rand(-14,14), y+rand(-14,14), rand(-.3,.3), rand(-1.4,-.5), rand(9,20), rand(2600,4200),
+         {g:0, drag:1, a:.8, glow:8});
+}
+
+function fxFrame(now,dt){
+  if(!fxItems.length && !ambient){
+    if(!fxClean){ fc.clearRect(0,0,FW,FH); fxClean = true; }
+    return;
+  }
+  fxClean = false;
+  fc.clearRect(0,0,FW,FH);
+  const k = dt/16.667; let w = 0;
+  for(let i=0;i<fxItems.length;i++){
+    const p = fxItems[i]; p.age += dt;
+    if(p.age>=p.life) continue;
+    const u = p.age/p.life;
+    if(p.type==='heart'){
+      const kk = Math.pow(p.drag,k);
+      p.vx*=kk; p.vy*=kk; p.vy+=p.g*k; p.x+=p.vx*k; p.y+=p.vy*k; p.rot+=p.vr*k;
+      const a = u<.1 ? u/.1 : (u>.65 ? 1-(u-.65)/.35 : 1);
+      const s = p.s*(u<.12 ? .3+.7*(u/.12) : 1)/32;
+      fc.globalAlpha = a*p.a; fc.fillStyle = p.c; fc.shadowColor = p.c; fc.shadowBlur = p.glow;
+      fc.save(); fc.translate(p.x,p.y); fc.rotate(p.rot); fc.scale(s,s); fc.translate(-16,-14.5);
+      fc.fill(HEART2D); fc.restore();
+    } else if(p.type==='spark'){
+      const kk = Math.pow(p.drag,k); p.vx*=kk; p.vy*=kk; p.x+=p.vx*k; p.y+=p.vy*k;
+      fc.shadowBlur = 0; fc.globalCompositeOperation = 'lighter';
+      fc.globalAlpha = 1-u; fc.fillStyle = '#ffd9e8';
+      fc.beginPath(); fc.arc(p.x,p.y,p.r*(1-u*.5),0,6.2832); fc.fill();
+      fc.globalCompositeOperation = 'source-over';
+    } else if(p.type==='glow'){
+      const r = p.r*(.35+.85*easeOutCubic(u)), al = 1-u;
+      const g = fc.createRadialGradient(p.x,p.y,0,p.x,p.y,r);
+      g.addColorStop(0,'rgba(255,255,255,'+(.85*al)+')');
+      g.addColorStop(.4,'rgba(255,150,195,'+(.5*al)+')');
+      g.addColorStop(1,'rgba(255,100,160,0)');
+      fc.shadowBlur = 0; fc.globalAlpha = 1; fc.fillStyle = g;
+      fc.beginPath(); fc.arc(p.x,p.y,r,0,6.2832); fc.fill();
+    } else if(p.type==='ring'){
+      fc.shadowBlur = 0; fc.globalAlpha = 1;
+      fc.strokeStyle = 'rgba(255,255,255,'+(.85*(1-u))+')'; fc.lineWidth = 2+7*(1-u);
+      fc.beginPath(); fc.arc(p.x,p.y,p.r*easeOutCubic(u),0,6.2832); fc.stroke();
+    }
+    fxItems[w++] = p;
+  }
+  fxItems.length = w;
+  fc.globalAlpha = 1; fc.shadowBlur = 0;
+  if(ambient && now-lastAmb>170 && fxItems.length<150){ lastAmb = now; emitAmbient(); }
+}
+
+/* =========================================================
+   6. SCREEN 3 : EXPLOSION -> VIDEO GROWS OUT OF THE HEART
+   ========================================================= */
+const shell = $('vshell'), vid = $('vid'), playBtn = $('playBtn'), replayBtn = $('replay');
+let AR = 16/9;                       // video aspect ratio (updated from metadata)
+
+function finalRect(){
+  if(vid.videoWidth && vid.videoHeight) AR = vid.videoWidth/vid.videoHeight;
+  const vw = innerWidth, vh = innerHeight;
+  const maxW = Math.min(vw-28,980), maxH = vh-24-104;     // leave room for the replay button
+  let w = maxW, h = w/AR;
+  if(h>maxH){ h = maxH; w = h*AR; }
+  return { l:(vw-w)/2, t:24+(maxH-h)/2, w, h };
+}
+function place(f){
+  shell.style.left = f.l+'px'; shell.style.top = f.t+'px';
+  shell.style.width = f.w+'px'; shell.style.height = f.h+'px';
+}
+const showPlay = on => playBtn.classList.toggle('show', on);
+
+function playVideo(){
+  try{ vid.currentTime = 0; }catch(_){}
+  vid.muted = false; vid.volume = 1;      // original sound, no fake music
+  vid.autoplay = true;
+  const p = vid.play();
+  if(p && p.then) p.then(() => showPlay(false)).catch(() => showPlay(true));  // blocked? show play button
+}
+
+function explode(){
+  st.exploded = true; st.phase = 'done';
+  const r = st.rect, cx = r.left+r.width/2, cy = r.top+r.height/2;
+  heartPos.style.opacity = 0; arrowEl.style.opacity = 0;
+  s2.classList.add('exploded');
+  burst(cx,cy,r.width);
+  revealVideo(r,cx,cy);
+  later(() => showScreen(null), 350);
+}
+
+function revealVideo(r,cx,cy){
+  st.screen = 'video';
+  const f = finalRect();
+  place(f);
+  shell.style.visibility = 'visible'; shell.style.opacity = 1;
+  // starts at the SAME size/position as the heart, then grows to the full player
+  shell.animate([
+    { left:(cx-r.width/2)+'px', top:(cy-r.height/2)+'px', width:r.width+'px', height:r.height+'px', borderRadius:'48%' },
+    { left:f.l+'px', top:f.t+'px', width:f.w+'px', height:f.h+'px', borderRadius:'22px' }
+  ], { duration:1600, easing:'cubic-bezier(.16,1,.3,1)', fill:'backwards' });
+  shell.animate([{opacity:0},{opacity:1}], { duration:600, easing:'ease-out', fill:'backwards' });
+  vid.animate([{transform:'scale(1.4)'},{transform:'scale(1)'}],
+              { duration:1800, easing:'cubic-bezier(.16,1,.3,1)', fill:'backwards' });
+  playVideo();
+  later(() => {
+    st.vidReady = true; vid.controls = true;          // controls as fallback
+    replayBtn.classList.add('show'); ambient = true;  // floating hearts around the video
+  }, 1700);
+}
+
+vid.addEventListener('loadedmetadata', () => { if(st.vidReady) place(finalRect()); });
+vid.addEventListener('playing', () => showPlay(false));
+vid.addEventListener('ended', () => replayBtn.classList.add('pulse'));
+vid.addEventListener('error', () => { $('vmsg').classList.add('show'); showPlay(false); });
+playBtn.addEventListener('click', e => { e.stopPropagation(); vid.muted = false; vid.play().then(() => showPlay(false)).catch(()=>{}); });
+
+/* =========================================================
+   7. REPLAY / RESET EVERYTHING
+   ========================================================= */
+function resetGame(){
+  Object.assign(st,{ phase:'idle', pull:0, pullRel:0, vib:null, exploded:false, rect:null });
+  drag = null;
+  s2.className = 'screen';
+  tip.textContent = TIP; tip.classList.remove('warn');
+  heartPos.style.opacity = 1; arrowEl.style.opacity = 1; aura.style.opacity = .6;
+  renderGame(performance.now());
+}
+
+function resetAll(){
+  clearTimers();
+  vid.pause(); try{ vid.currentTime = 0; }catch(_){}
+  vid.controls = false; vid.autoplay = false; showPlay(false);
+  $('vmsg').classList.remove('show');
+  if(shell.getAnimations) [shell,vid].forEach(el => el.getAnimations().forEach(a => a.cancel()));
+  shell.style.visibility = 'hidden';
+  replayBtn.classList.remove('show','pulse');
+  fxItems.length = 0; ambient = false; fc.clearRect(0,0,FW,FH); fxClean = true;
+  st.vidReady = false;
+  resetGame();
+  resetEnvelope();
+  st.screen = 'env';
+  showScreen('s1');
+}
+replayBtn.addEventListener('click', resetAll);
+
+function onResize(){ sizeFx(); if(st.screen==='video' && st.vidReady) place(finalRect()); }
+window.addEventListener('resize', onResize);
+window.addEventListener('orientationchange', () => setTimeout(onResize,250));
+
+/* =========================================================
+   8. MAIN LOOP
+   ========================================================= */
+let last = performance.now();
+function tick(now){
+  requestAnimationFrame(tick);
+  const dt = Math.min(64, now-last); last = now;
+  if(st.screen==='game') renderGame(now);
+  fxFrame(now,dt);
+}
+resetGame();
+requestAnimationFrame(tick);
+})();
 </script>
-
 </body>
 </html>
